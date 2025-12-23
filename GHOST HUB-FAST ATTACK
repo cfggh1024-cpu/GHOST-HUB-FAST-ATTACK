@@ -1,0 +1,101 @@
+--[[
+    Ghost Hub - Blox Fruits Fast Attack (Raio 50m)
+    Estilo: Minecraft
+]]
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local VirtualUser = game:GetService("VirtualUser")
+
+-- Função para achar o mob mais próximo
+local function GetClosestMob()
+    local closest = nil
+    local maxDist = 50 -- DISTÂNCIA DE 50 METROS
+
+    for _, v in pairs(game:GetService("Workspace").Enemies:GetChildren()) do
+        if v:IsA("Model") and v:FindFirstChild("HumanoidRootPart") and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            local dist = (LocalPlayer.Character.HumanoidRootPart.Position - v.HumanoidRootPart.Position).Magnitude
+            if dist < maxDist then
+                closest = v
+                maxDist = dist
+            end
+        end
+    end
+    return closest
+end
+
+-- Função do Fast Attack Otimizada
+local function RunFastAttack()
+    task.spawn(function()
+        while true do
+            local Mob = GetClosestMob()
+            
+            if Mob then
+                pcall(function()
+                    local CombatFramework = require(LocalPlayer.PlayerScripts.CombatFramework)
+                    local Combat = getupvalue(CombatFramework.attack, 1)
+                    
+                    if Combat and Combat.activeController then
+                        -- Configurações de Dano Instantâneo
+                        Combat.activeController.attackInterval = 0
+                        Combat.activeController.maxCombo = 1
+                        Combat.activeController.hitboxMagnitude = 60 -- Alcance do golpe
+                        
+                        -- Executa o Ataque
+                        Combat.activeController:attack()
+                        
+                        -- Bypass de Clique
+                        VirtualUser:CaptureController()
+                        VirtualUser:ClickButton1(Vector2.new(851, 158), game.Workspace.CurrentCamera.CFrame)
+                    end
+                end)
+            end
+            task.wait(0.01) -- Velocidade máxima
+        end
+    end)
+end
+
+-- ===============================================
+-- Interface Visual (Estilo Minecraft)
+-- ===============================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GhostHubv2"
+ScreenGui.Parent = game.CoreGui
+
+local Frame = Instance.new("Frame")
+Frame.Parent = ScreenGui
+Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Frame.BorderSizePixel = 4
+Frame.Position = UDim2.new(0.5, -125, 0.5, -75)
+Frame.Size = UDim2.new(0, 250, 0, 140)
+Frame.Draggable = true
+Frame.Active = true
+
+local Title = Instance.new("TextLabel")
+Title.Parent = Frame
+Title.Text = "GHOST HUB - 50M ATTACK"
+Title.Font = Enum.Font.Arcade -- Letra estilo Minecraft
+Title.TextColor3 = Color3.fromRGB(0, 255, 0)
+Title.TextSize = 16
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+
+local btn = Instance.new("TextButton")
+btn.Parent = Frame
+btn.Text = "ATIVAR AUTO-DANOS"
+btn.Font = Enum.Font.Arcade
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.BackgroundColor3 = Color3.fromRGB(0, 100, 250)
+btn.Size = UDim2.new(0, 200, 0, 45)
+btn.Position = UDim2.new(0.5, -100, 0.5, 10)
+
+btn.MouseButton1Click:Connect(function()
+    btn.Text = "RODANDO..."
+    btn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+    
+    RunFastAttack()
+    
+    task.wait(0.5)
+    Frame.Visible = false -- Fecha o menu mas o script continua
+    print("Ghost Hub: Ativado. Dano automático em raio de 50m.")
+end)
